@@ -1,0 +1,216 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "QA-AutoSuite Test Generation API",
+    "description": "AI-powered test generation engine that creates comprehensive test cases for source code files. This API can be integrated with IBM watsonx Orchestrate and deployed as an AI agent in Microsoft Teams.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "QA-AutoSuite Team",
+      "email": "support@qa-autosuite.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/generate-test": {
+      "post": {
+        "summary": "Generate test cases for source code",
+        "description": "Accepts a file path and file content, then generates comprehensive test cases using AI. The endpoint analyzes the code structure and creates appropriate unit tests based on the programming language and framework detected.",
+        "operationId": "generateTest",
+        "tags": ["Test Generation"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["filePath", "fileContent"],
+                "properties": {
+                  "filePath": {
+                    "type": "string",
+                    "description": "The relative or absolute path to the source code file",
+                    "example": "src/controllers/UserController.java"
+                  },
+                  "fileContent": {
+                    "type": "string",
+                    "description": "The complete content of the source code file to generate tests for",
+                    "example": "public class UserController {\n  public User getUser(String id) {\n    return userService.findById(id);\n  }\n}"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Test cases generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Indicates if the test generation was successful",
+                      "example": true
+                    },
+                    "filePath": {
+                      "type": "string",
+                      "description": "The original file path provided in the request",
+                      "example": "src/controllers/UserController.java"
+                    },
+                    "generatedTest": {
+                      "type": "string",
+                      "description": "The complete generated test code as a string",
+                      "example": "import org.junit.Test;\nimport static org.junit.Assert.*;\n\npublic class UserControllerTest {\n  @Test\n  public void testGetUser() {\n    // Test implementation\n  }\n}"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO 8601 timestamp of when the test was generated",
+                      "example": "2026-05-16T08:10:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - missing or invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Error message describing what went wrong",
+                      "example": "Missing required field: fileContent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error - test generation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Error message describing the failure",
+                      "example": "Failed to generate test: AI service unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health check endpoint",
+        "description": "Returns the health status of the API service",
+        "operationId": "healthCheck",
+        "tags": ["Health"],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "healthy"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-05-16T08:10:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TestGenerationRequest": {
+        "type": "object",
+        "required": ["filePath", "fileContent"],
+        "properties": {
+          "filePath": {
+            "type": "string",
+            "description": "Path to the source code file"
+          },
+          "fileContent": {
+            "type": "string",
+            "description": "Content of the source code file"
+          }
+        }
+      },
+      "TestGenerationResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "filePath": {
+            "type": "string"
+          },
+          "generatedTest": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Test Generation",
+      "description": "Endpoints for generating test cases from source code"
+    },
+    {
+      "name": "Health",
+      "description": "Service health monitoring endpoints"
+    }
+  ]
+}
