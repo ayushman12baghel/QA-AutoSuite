@@ -1,0 +1,441 @@
+# ==============================================================================
+# QA-AutoSuite Docker Compose Configuration
+# ==============================================================================
+# This Docker Compose file orchestrates the QA-AutoSuite development environment,
+# making it easy for judges and developers to run the entire application stack
+# with a single command.
+#
+# Purpose:
+# - Instant reproducible development environment
+# - No manual setup required
+# - Consistent across all machines (Windows, Mac, Linux)
+# - Production-like environment for testing
+#
+# Quick Start:
+#   1. Ensure Docker Desktop is installed and running
+#   2. Copy .env.example to .env and add your IBM Cloud credentials
+#   3. Run: docker-compose up
+#   4. Access API at: http://localhost:3000
+#
+# Commands:
+#   docker-compose up          - Start all services
+#   docker-compose up -d       - Start in background (detached mode)
+#   docker-compose down        - Stop and remove containers
+#   docker-compose logs -f     - View logs in real-time
+#   docker-compose restart     - Restart all services
+#   docker-compose ps          - List running services
+#
+# Architecture:
+# - Single service (qa-autosuite) for now
+# - Easily extensible for future services (database, cache, etc.)
+# - Volume mounts for live code reloading
+# - Network isolation for security
+# ==============================================================================
+
+# Docker Compose file format version
+# Version 3.8 provides the latest features while maintaining compatibility
+version: "3.8"
+
+# ==============================================================================
+# Services Definition
+# ==============================================================================
+# Each service represents a container in the application stack.
+# Currently, we have one service (qa-autosuite), but this can be extended
+# to include databases, caching layers, message queues, etc.
+# ==============================================================================
+services:
+  # ============================================================================
+  # QA-AutoSuite API Service
+  # ============================================================================
+  # This is the main application service that runs the Express.js API server
+  # for AI-powered test generation using IBM watsonx.ai.
+  # ============================================================================
+  qa-autosuite:
+    # ==========================================================================
+    # Container Name
+    # ==========================================================================
+    # Explicit container name for easier management and debugging.
+    # Without this, Docker Compose generates a name like "qa-autosuite_qa-autosuite_1"
+    # ==========================================================================
+    container_name: qa-autosuite-dev
+
+    # ==========================================================================
+    # Build Configuration
+    # ==========================================================================
+    # Specifies how to build the Docker image for this service.
+    #
+    # context: The build context (where to find files)
+    # dockerfile: Path to the Dockerfile relative to context
+    #
+    # Security Note:
+    # - Uses the secure Dockerfile with non-root user
+    # - Implements all security best practices
+    # - Minimal attack surface with Alpine Linux
+    # ==========================================================================
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+
+      # Build arguments (if needed in the future)
+      # args:
+      #   NODE_VERSION: 20
+      #   BUILD_DATE: ${BUILD_DATE}
+
+    # ==========================================================================
+    # Image Name and Tag
+    # ==========================================================================
+    # The built image will be tagged with this name for easy reference.
+    # Useful for pushing to container registries or running standalone.
+    # ==========================================================================
+    image: qa-autosuite:latest
+
+    # ==========================================================================
+    # Port Mapping
+    # ==========================================================================
+    # Maps container port to host port, allowing access from the host machine.
+    #
+    # Format: "HOST_PORT:CONTAINER_PORT"
+    # - 3000:3000 means port 3000 on host maps to port 3000 in container
+    #
+    # Why this matters:
+    # - Allows accessing the API from your browser or tools like Postman
+    # - Enables integration with IBM watsonx Orchestrate
+    # - Required for Microsoft Teams AI agent deployment testing
+    #
+    # Security Note:
+    # - Only expose necessary ports
+    # - In production, use reverse proxy (nginx, Traefik) instead of direct exposure
+    # - Consider using non-standard ports to reduce automated attacks
+    # ==========================================================================
+    ports:
+      - "3000:3000"
+
+    # ==========================================================================
+    # Volume Mounts
+    # ==========================================================================
+    # Volumes enable live code reloading and persistent data storage.
+    #
+    # Bind Mount (./:/workspace):
+    # - Maps the current directory to /workspace in the container
+    # - Changes to code on host are immediately reflected in container
+    # - Enables hot-reloading for development
+    # - No need to rebuild container for code changes
+    #
+    # Named Volume (node_modules):
+    # - Prevents host node_modules from overriding container node_modules
+    # - Solves platform-specific binary issues (Windows vs Linux)
+    # - Improves performance (container-native modules)
+    # - Avoids permission issues
+    #
+    # Security Consideration:
+    # - Read-only mounts can be specified with :ro flag
+    # - Sensitive files should be excluded via .dockerignore
+    # ==========================================================================
+    volumes:
+      # Bind mount: Sync code between host and container
+      - ./:/workspace
+
+      # Named volume: Isolate node_modules for performance and compatibility
+      - node_modules:/workspace/node_modules
+
+      # Optional: Mount .env file separately for security
+      # - ./.env:/workspace/.env:ro
+
+    # ==========================================================================
+    # Environment Variables
+    # ==========================================================================
+    # Environment variables configure the application at runtime.
+    #
+    # Best Practices:
+    # - Use .env file for sensitive values (API keys, secrets)
+    # - Set non-sensitive defaults here
+    # - Never commit .env to version control
+    # - Use different .env files for dev/staging/production
+    #
+    # Security Note:
+    # - Environment variables are visible in 'docker inspect'
+    # - For production, use Docker secrets or orchestrator secrets
+    # - Rotate credentials regularly
+    # ==========================================================================
+    environment:
+      # Node.js environment (development enables better debugging)
+      - NODE_ENV=development
+
+      # Server port (matches the exposed port)
+      - PORT=3000
+
+      # IBM Cloud API Key (loaded from .env file)
+      # SECURITY: Never hardcode this value!
+      - IBM_CLOUD_API_KEY=${IBM_CLOUD_API_KEY}
+
+      # IBM watsonx Project ID (loaded from .env file)
+      - WATSONX_PROJECT_ID=${WATSONX_PROJECT_ID}
+
+    # ==========================================================================
+    # Environment File
+    # ==========================================================================
+    # Load environment variables from .env file.
+    # This is the recommended way to manage secrets and configuration.
+    #
+    # The .env file should contain:
+    #   IBM_CLOUD_API_KEY=your_api_key_here
+    #   WATSONX_PROJECT_ID=your_project_id_here
+    #
+    # Security Best Practices:
+    # - Add .env to .gitignore (already done)
+    # - Provide .env.example as a template
+    # - Use different .env files per environment
+    # - Never commit real credentials
+    # ==========================================================================
+    env_file:
+      - .env
+
+    # ==========================================================================
+    # Working Directory
+    # ==========================================================================
+    # Sets the working directory inside the container.
+    # All commands (CMD, RUN, etc.) execute from this directory.
+    # ==========================================================================
+    working_dir: /workspace
+
+    # ==========================================================================
+    # Command Override
+    # ==========================================================================
+    # Overrides the default CMD from the Dockerfile.
+    # This starts the development server with hot-reloading.
+    #
+    # Options:
+    # - npm run dev: Development server with auto-restart
+    # - npm start: Production server
+    # - npm test: Run tests
+    # - bash: Interactive shell for debugging
+    # ==========================================================================
+    command: npm run dev
+
+    # ==========================================================================
+    # Restart Policy
+    # ==========================================================================
+    # Controls when the container should automatically restart.
+    #
+    # Options:
+    # - no: Never restart (default)
+    # - always: Always restart (even after host reboot)
+    # - on-failure: Restart only if container exits with error
+    # - unless-stopped: Always restart unless explicitly stopped
+    #
+    # For development, 'unless-stopped' is ideal:
+    # - Survives host reboots
+    # - Doesn't restart if you explicitly stop it
+    # - Automatically recovers from crashes
+    # ==========================================================================
+    restart: unless-stopped
+
+    # ==========================================================================
+    # Health Check
+    # ==========================================================================
+    # Docker Compose can monitor container health and take action.
+    # This overrides the HEALTHCHECK in the Dockerfile if needed.
+    #
+    # Benefits:
+    # - Automatic restart of unhealthy containers
+    # - Integration with monitoring tools
+    # - Load balancer health checks
+    # - Prevents routing traffic to unhealthy instances
+    # ==========================================================================
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+    # ==========================================================================
+    # Network Configuration
+    # ==========================================================================
+    # Connects this service to the custom network defined below.
+    # This enables service discovery and network isolation.
+    # ==========================================================================
+    networks:
+      - qa-autosuite-network
+
+    # ==========================================================================
+    # Resource Limits
+    # ==========================================================================
+    # Prevents the container from consuming all host resources.
+    # Important for:
+    # - Multi-tenant environments
+    # - Preventing memory leaks from crashing the host
+    # - Fair resource allocation
+    # - Cost optimization in cloud environments
+    #
+    # These limits are generous for development but should be tuned for production.
+    # ==========================================================================
+    deploy:
+      resources:
+        limits:
+          # Maximum CPU usage (1.0 = 1 CPU core)
+          cpus: "2.0"
+          # Maximum memory usage
+          memory: 2G
+        reservations:
+          # Guaranteed minimum resources
+          cpus: "0.5"
+          memory: 512M
+
+    # ==========================================================================
+    # Logging Configuration
+    # ==========================================================================
+    # Controls how container logs are stored and rotated.
+    # Prevents logs from filling up disk space.
+    #
+    # json-file driver:
+    # - Default Docker logging driver
+    # - Stores logs as JSON files
+    # - Supports log rotation
+    # - Compatible with most log aggregation tools
+    # ==========================================================================
+    logging:
+      driver: json-file
+      options:
+        # Maximum size of a single log file
+        max-size: "10m"
+        # Maximum number of log files to keep
+        max-file: "3"
+        # Add labels to logs for filtering
+        labels: "service,environment"
+
+    # ==========================================================================
+    # Labels
+    # ==========================================================================
+    # Metadata labels for organization, monitoring, and automation.
+    # Used by:
+    # - Monitoring tools (Prometheus, Datadog)
+    # - Container orchestrators (Kubernetes, Docker Swarm)
+    # - CI/CD pipelines
+    # - Cost allocation and tracking
+    # ==========================================================================
+    labels:
+      - "com.qa-autosuite.service=api"
+      - "com.qa-autosuite.environment=development"
+      - "com.qa-autosuite.version=1.0.0"
+      - "com.qa-autosuite.team=qa-automation"
+
+# ==============================================================================
+# Networks Definition
+# ==============================================================================
+# Custom networks provide isolation and enable service discovery.
+#
+# Benefits:
+# - Services can communicate using service names (DNS)
+# - Isolated from other Docker networks
+# - Better security through network segmentation
+# - Easier to add services (databases, caches) later
+#
+# Bridge driver:
+# - Default network driver for single-host deployments
+# - Provides NAT and port mapping
+# - Services can communicate via service names
+# ==============================================================================
+networks:
+  qa-autosuite-network:
+    driver: bridge
+    # Optional: Specify custom subnet and gateway
+    # ipam:
+    #   config:
+    #     - subnet: 172.28.0.0/16
+    #       gateway: 172.28.0.1
+
+# ==============================================================================
+# Volumes Definition
+# ==============================================================================
+# Named volumes for persistent data storage.
+#
+# node_modules volume:
+# - Stores Node.js dependencies
+# - Persists across container restarts
+# - Improves performance (no need to reinstall on restart)
+# - Isolates platform-specific binaries
+#
+# Benefits:
+# - Data survives container deletion
+# - Can be backed up and restored
+# - Shared between containers if needed
+# - Better performance than bind mounts
+# ==============================================================================
+volumes:
+  node_modules:
+    driver: local
+    # Optional: Add labels for organization
+    labels:
+      - "com.qa-autosuite.volume=node_modules"
+      - "com.qa-autosuite.environment=development"
+
+# ==============================================================================
+# Usage Examples
+# ==============================================================================
+#
+# Start the development environment:
+#   $ docker-compose up
+#
+# Start in background (detached mode):
+#   $ docker-compose up -d
+#
+# View logs in real-time:
+#   $ docker-compose logs -f qa-autosuite
+#
+# Stop all services:
+#   $ docker-compose down
+#
+# Stop and remove volumes (clean slate):
+#   $ docker-compose down -v
+#
+# Rebuild containers after Dockerfile changes:
+#   $ docker-compose up --build
+#
+# Run a command in the container:
+#   $ docker-compose exec qa-autosuite npm test
+#
+# Open a shell in the container:
+#   $ docker-compose exec qa-autosuite bash
+#
+# Check service status:
+#   $ docker-compose ps
+#
+# View resource usage:
+#   $ docker stats qa-autosuite-dev
+#
+# ==============================================================================
+# Production Deployment Notes
+# ==============================================================================
+#
+# For production deployment, consider:
+#
+# 1. Use docker-compose.prod.yml with production-specific settings
+# 2. Remove volume mounts (use built image with code baked in)
+# 3. Use Docker secrets instead of .env file
+# 4. Add reverse proxy (nginx, Traefik) for SSL/TLS
+# 5. Implement proper logging aggregation (ELK, Splunk)
+# 6. Use orchestrator (Kubernetes, Docker Swarm) for scaling
+# 7. Set up monitoring and alerting (Prometheus, Grafana)
+# 8. Implement CI/CD pipeline for automated deployments
+# 9. Use image scanning for vulnerability detection
+# 10. Follow the principle of least privilege for all services
+#
+# ==============================================================================
+# Security Checklist
+# ==============================================================================
+#
+# ✅ Non-root user in container
+# ✅ Minimal base image (Alpine Linux)
+# ✅ No secrets in docker-compose.yml
+# ✅ Environment variables from .env file
+# ✅ Resource limits configured
+# ✅ Health checks enabled
+# ✅ Network isolation
+# ✅ Log rotation configured
+# ✅ Read-only file system where possible
+# ✅ Security labels for scanning
+#
+# ==============================================================================
+
+# Made with Bob

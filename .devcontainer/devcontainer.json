@@ -1,0 +1,220 @@
+{
+  // ============================================================================
+  // VS Code Dev Container Configuration for QA-AutoSuite
+  // ============================================================================
+  // This configuration file defines a complete development environment for
+  // QA-AutoSuite that runs inside a Docker container. It ensures that all
+  // developers and judges have an identical, reproducible environment with
+  // all dependencies pre-installed.
+  //
+  // Benefits:
+  // - Instant setup: Open in VS Code and start coding immediately
+  // - Consistency: Same environment across all machines
+  // - Isolation: No conflicts with local Node.js installations
+  // - Pre-configured: Extensions and settings ready to use
+  //
+  // Usage:
+  // 1. Install Docker Desktop and VS Code Remote-Containers extension
+  // 2. Open this folder in VS Code
+  // 3. Click "Reopen in Container" when prompted
+  // 4. Wait for container to build (first time only)
+  // 5. Start developing!
+  // ============================================================================
+
+  // Container name displayed in VS Code
+  "name": "QA-AutoSuite Development Environment",
+
+  // Use docker-compose for multi-service setup
+  // This allows us to run the Express server and any future services
+  "dockerComposeFile": "../docker-compose.yml",
+
+  // The service name from docker-compose.yml to use as the dev container
+  "service": "qa-autosuite",
+
+  // The workspace folder inside the container
+  // This is where your code will be mounted
+  "workspaceFolder": "/workspace",
+
+  // ============================================================================
+  // VS Code Customizations
+  // ============================================================================
+  // These settings and extensions are automatically applied when the
+  // container starts, providing a fully-configured IDE experience.
+  // ============================================================================
+  "customizations": {
+    "vscode": {
+      // ========================================================================
+      // Editor Settings
+      // ========================================================================
+      // These settings optimize the VS Code editor for Node.js development
+      // with best practices for code quality and consistency.
+      // ========================================================================
+      "settings": {
+        // JavaScript/TypeScript formatting
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        
+        // Tab and indentation settings (2 spaces for JavaScript)
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        
+        // File associations
+        "files.associations": {
+          "*.js": "javascript",
+          "*.json": "jsonc",
+          ".env.example": "properties"
+        },
+        
+        // Auto-save for better developer experience
+        "files.autoSave": "afterDelay",
+        "files.autoSaveDelay": 1000,
+        
+        // Terminal settings
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.fontSize": 14,
+        
+        // Node.js debugging configuration
+        "debug.node.autoAttach": "on",
+        
+        // Git settings
+        "git.enableSmartCommit": true,
+        "git.confirmSync": false,
+        
+        // Exclude node_modules from search and file watcher
+        "search.exclude": {
+          "**/node_modules": true,
+          "**/package-lock.json": true
+        },
+        "files.watcherExclude": {
+          "**/node_modules/**": true
+        }
+      },
+
+      // ========================================================================
+      // VS Code Extensions
+      // ========================================================================
+      // These extensions are automatically installed in the container,
+      // providing essential tools for Node.js development, debugging,
+      // API testing, and code quality.
+      // ========================================================================
+      "extensions": [
+        // JavaScript/Node.js Development
+        "dbaeumer.vscode-eslint",           // ESLint for code quality
+        "esbenp.prettier-vscode",           // Prettier for code formatting
+        "christian-kohler.npm-intellisense", // NPM module autocomplete
+        "eg2.vscode-npm-script",            // NPM script runner
+        
+        // API Development and Testing
+        "humao.rest-client",                // REST API testing in VS Code
+        "42crunch.vscode-openapi",          // OpenAPI/Swagger support
+        
+        // Docker Support
+        "ms-azuretools.vscode-docker",      // Docker file support
+        
+        // Git and Version Control
+        "eamodio.gitlens",                  // Enhanced Git capabilities
+        
+        // Documentation
+        "yzhang.markdown-all-in-one",       // Markdown editing support
+        "bierner.jsdoc-markdown-highlighting", // JSDoc syntax highlighting
+        
+        // Code Quality and IntelliSense
+        "visualstudioexptteam.vscodeintellicode", // AI-assisted IntelliSense
+        "streetsidesoftware.code-spell-checker",  // Spell checker for code
+        
+        // Productivity
+        "wayou.vscode-todo-highlight",      // TODO/FIXME highlighting
+        "aaron-bond.better-comments",       // Enhanced comment styling
+        "oderwat.indent-rainbow"            // Colorize indentation levels
+      ]
+    }
+  },
+
+  // ============================================================================
+  // Port Forwarding
+  // ============================================================================
+  // Automatically forward these ports from the container to the host machine.
+  // This allows you to access the Express server from your browser.
+  // ============================================================================
+  "forwardPorts": [
+    3000  // Express server port
+  ],
+
+  // Port attributes for better UX
+  "portsAttributes": {
+    "3000": {
+      "label": "QA-AutoSuite API Server",
+      "onAutoForward": "notify",
+      "protocol": "http"
+    }
+  },
+
+  // ============================================================================
+  // Post-Create Commands
+  // ============================================================================
+  // These commands run automatically after the container is created for the
+  // first time. They install dependencies and prepare the development environment.
+  // ============================================================================
+  "postCreateCommand": "npm install && echo '\n✅ Development environment ready! Run \"npm run dev\" to start the server.\n'",
+
+  // ============================================================================
+  // Post-Start Commands
+  // ============================================================================
+  // These commands run every time the container starts (after creation).
+  // Useful for displaying helpful information to developers.
+  // ============================================================================
+  "postStartCommand": "echo '\n🚀 QA-AutoSuite Dev Container Started\n📡 API Server: http://localhost:3000\n📋 Health Check: http://localhost:3000/health\n📄 OpenAPI Spec: http://localhost:3000/openapi.json\n\n💡 Quick Commands:\n   npm run dev     - Start development server\n   npm test        - Run tests\n   npm run lint    - Check code quality\n\n'",
+
+  // ============================================================================
+  // Container User Configuration
+  // ============================================================================
+  // Run as non-root user for security best practices.
+  // The 'node' user is created in the Dockerfile.
+  // ============================================================================
+  "remoteUser": "node",
+
+  // ============================================================================
+  // Features
+  // ============================================================================
+  // Additional dev container features to install.
+  // These provide extra tools and utilities in the container.
+  // ============================================================================
+  "features": {
+    // Git is essential for version control
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "latest"
+    },
+    
+    // GitHub CLI for GitHub integration
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "latest"
+    }
+  },
+
+  // ============================================================================
+  // Mount Configuration
+  // ============================================================================
+  // Additional mounts for the container.
+  // This preserves bash history across container rebuilds.
+  // ============================================================================
+  "mounts": [
+    "source=qa-autosuite-bashhistory,target=/home/node/.bash_history,type=volume"
+  ],
+
+  // ============================================================================
+  // Environment Variables
+  // ============================================================================
+  // Set environment variables in the container.
+  // Note: Sensitive values should be in .env file, not here.
+  // ============================================================================
+  "containerEnv": {
+    "NODE_ENV": "development",
+    "PORT": "3000"
+  }
+}
+
+// Made with Bob
