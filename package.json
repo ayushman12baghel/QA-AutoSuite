@@ -1,18 +1,60 @@
 {
   "name": "qa-autosuite",
+  "displayName": "QA-AutoSuite",
+  "description": "AI-powered test generation using IBM watsonx.ai Granite models",
   "version": "1.0.0",
+  "publisher": "ayushman12baghel",
   "type": "module",
-  "main": "index.js",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Testing"
+  ],
+  "activationEvents": [
+    "onCommand:qa-autosuite.generateTest"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "qa-autosuite.generateTest",
+        "title": "Generate QA Test (Watsonx)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "qa-autosuite.generateTest",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "qa-autosuite.generateTest",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "testing",
+    "watsonx",
+    "ibm",
+    "qa",
+    "unit-tests"
+  ],
+  "author": "ayushman12baghel",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "chalk": "^5.6.2",
     "commander": "^14.0.3",
     "dotenv": "^17.4.2"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.120.0"
   }
 }

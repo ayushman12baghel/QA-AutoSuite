@@ -32,13 +32,16 @@ export async function getIamToken() {
  * @returns {Promise<string>} Generated unit test code.
  */
 export async function generateUnitTest(fileName, fileContent) {
+  if (fileContent.trim().length < 60) {
+    return `// Skipped test generation for ${fileName}: File contains no significant logic or methods to test.`;
+  }
   const token = await getIamToken();
 
   const payload = {
     input:
-      'System: You are an expert QA Automation Engineer. Write comprehensive unit tests for the following backend file named ' +
+      'System: You are an expert QA Automation Engineer. Write unit tests STRICTLY for the methods and logic present in the following backend file named ' +
       fileName +
-      ' covering edge cases. Output only the test code.\n\n' +
+      '. DO NOT assume, invent, or test methods that are not explicitly written in the provided code. If the file is empty or only contains a class declaration, output an empty test class. Output only the final test code.\n\n' +
       fileContent,
     parameters: {
       decoding_method: 'greedy',
