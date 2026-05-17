@@ -3,13 +3,14 @@ import path from 'path';
 
 /**
  * Supported backend file patterns for scan detection.
- * Covers Spring Boot controllers and MERN stack route files.
+ * Covers Spring Boot controllers, MERN stack routes, and Python services.
  */
 const BACKEND_FILE_PATTERNS = [
   /Controller\.java$/,
   /Route\.js$/,
   /Routes\.js$/,
   /\.controller\.ts$/,
+  /_service\.py$/,
 ];
 
 /**
