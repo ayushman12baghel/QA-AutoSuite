@@ -94,13 +94,47 @@ async function generateUnitTest(fileName, fileContent) {
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
-  // Load .env from workspace root if available
+  // Robust .env discovery — searches multiple locations to handle
+  // any workspace configuration (parent folder, project root, etc.)
+  const dotenv = require('dotenv');
+  const searchPaths = [];
+
+  // 1. Check ALL workspace folders, not just the first
   const workspaceFolders = vscode.workspace.workspaceFolders;
   if (workspaceFolders) {
-    const envPath = path.join(workspaceFolders[0].uri.fsPath, '.env');
-    if (fs.existsSync(envPath)) {
-      require('dotenv').config({ path: envPath });
+    for (const folder of workspaceFolders) {
+      searchPaths.push(path.join(folder.uri.fsPath, '.env'));
+      // Also check one level deep (e.g. Ibm Hackathon/QA-AutoSuite/.env)
+      try {
+        const children = fs.readdirSync(folder.uri.fsPath, { withFileTypes: true });
+        for (const child of children) {
+          if (child.isDirectory()) {
+            searchPaths.push(path.join(folder.uri.fsPath, child.name, '.env'));
+          }
+        }
+      } catch (_) { /* ignore permission errors */ }
     }
+  }
+
+  // 2. Check the extension's own install directory
+  searchPaths.push(path.join(context.extensionPath, '.env'));
+
+  // 3. Check __dirname as final fallback
+  searchPaths.push(path.join(__dirname, '.env'));
+
+  // Load the first .env that exists
+  let envLoaded = false;
+  for (const envPath of searchPaths) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath });
+      console.log(`[QA-AutoSuite] Loaded .env from: ${envPath}`);
+      envLoaded = true;
+      break;
+    }
+  }
+
+  if (!envLoaded) {
+    console.warn('[QA-AutoSuite] No .env file found. Searched:', searchPaths);
   }
 
   const disposable = vscode.commands.registerCommand(
@@ -169,6 +203,6 @@ function activate(context) {
 /**
  * VS Code extension deactivation hook.
  */
-function deactivate() {}
+function deactivate() { }
 
 module.exports = { activate, deactivate };

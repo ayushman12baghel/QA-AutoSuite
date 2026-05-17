@@ -14,6 +14,7 @@
  * act as a QA Automation Engineer and generate tests only for methods that
  * actually exist in the provided source code.
  * 
+ * 
  * @module watsonxClient
  * @requires dotenv - Environment variable management
  * 
@@ -207,7 +208,7 @@ export async function generateUnitTest(fileName, fileContent) {
   if (fileContent.trim().length < 60) {
     return `// Skipped test generation for ${fileName}: File contains no significant logic or methods to test.`;
   }
-  
+
   // Obtain IAM access token for authentication
   const token = await getIamToken();
 
@@ -285,7 +286,7 @@ export async function generateUnitTest(fileName, fileContent) {
    * @type {Object}
    */
   const data = await response.json();
-  
+
   /**
    * Extract and return the generated test code from the first result.
    * The results array always contains at least one element on success.
